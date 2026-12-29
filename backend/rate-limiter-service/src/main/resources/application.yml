@@ -6,10 +6,10 @@ spring:
     name: rate-limiter-service
 
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/metergate_limiter?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/metergate_limiter}
     username: ${DB_USERNAME:metergate_user}
     password: ${DB_PASSWORD:metergate123}
-    driver-class-name: ${DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    driver-class-name: ${DB_DRIVER:org.postgresql.Driver}
 
   jpa:
     hibernate:

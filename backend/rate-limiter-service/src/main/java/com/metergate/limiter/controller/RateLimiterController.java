@@ -31,7 +31,7 @@ public class RateLimiterController {
     /**
      * Endpoint called by API Gateway to check both:
      * 1. Per-minute rate limit (Bucket4j in-memory)
-     * 2. Monthly quota allowance (MySQL atomic)
+     * 2. Monthly quota allowance (PostgreSQL atomic)
      *
      * POST /limiter/check
      */

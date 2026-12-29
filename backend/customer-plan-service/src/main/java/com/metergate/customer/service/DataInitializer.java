@@ -1,4 +1,4 @@
-package com.metergate.customer.config;
+package com.metergate.customer.service;
 
 import com.metergate.customer.entity.Plan;
 import com.metergate.customer.repository.PlanRepository;
@@ -51,12 +51,12 @@ public class DataInitializer implements CommandLineRunner {
                     new BigDecimal("0.2000")
             );
 
-            // MySQL database mein teeno plans save kar do
+            // PostgreSQL database mein teeno plans save kar do
             planRepository.save(freePlan);
             planRepository.save(proPlan);
             planRepository.save(enterprisePlan);
 
-            System.out.println(">>> [MeterGate] Successfully seeded FREE, PRO, and ENTERPRISE plans into MySQL!");
+            System.out.println(">>> [MeterGate] Successfully seeded FREE, PRO, and ENTERPRISE plans into PostgreSQL!");
         }
     }
 }

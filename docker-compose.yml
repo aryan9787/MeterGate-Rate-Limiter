@@ -1,19 +1,19 @@
 services:
-  mysql:
-    image: mysql:8.4
-    container_name: metergate-mysql
+  postgres:
+    image: postgres:16
+    container_name: metergate-postgres
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
-      MYSQL_USER: ${DB_USERNAME:-metergate_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-metergate123}
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${DB_USERNAME:-metergate_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-metergate123}
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
       - ./backend/docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -47,13 +47,13 @@ services:
     container_name: metergate-customer-plan
     restart: unless-stopped
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       discovery-service:
         condition: service_healthy
     environment:
       SERVER_PORT: 8081
-      DB_URL: jdbc:mysql://mysql:3306/metergate_customer?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_URL: jdbc:postgresql://postgres:5432/metergate_customer
       DB_USERNAME: ${DB_USERNAME:-metergate_user}
       DB_PASSWORD: ${DB_PASSWORD:-metergate123}
       EUREKA_URI: http://discovery-service:8761/eureka/
@@ -75,13 +75,13 @@ services:
     container_name: metergate-rate-limiter
     restart: unless-stopped
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       discovery-service:
         condition: service_healthy
     environment:
       SERVER_PORT: 8082
-      DB_URL: jdbc:mysql://mysql:3306/metergate_limiter?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_URL: jdbc:postgresql://postgres:5432/metergate_limiter
       DB_USERNAME: ${DB_USERNAME:-metergate_user}
       DB_PASSWORD: ${DB_PASSWORD:-metergate123}
       EUREKA_URI: http://discovery-service:8761/eureka/
@@ -103,7 +103,7 @@ services:
     container_name: metergate-billing
     restart: unless-stopped
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       discovery-service:
         condition: service_healthy
@@ -113,7 +113,7 @@ services:
         condition: service_healthy
     environment:
       SERVER_PORT: 8083
-      DB_URL: jdbc:mysql://mysql:3306/metergate_customer?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_URL: jdbc:postgresql://postgres:5432/metergate_customer
       DB_USERNAME: ${DB_USERNAME:-metergate_user}
       DB_PASSWORD: ${DB_PASSWORD:-metergate123}
       EUREKA_URI: http://discovery-service:8761/eureka/
@@ -195,4 +195,4 @@ services:
       - "${FRONTEND_PORT:-3000}:80"
 
 volumes:
-  mysql_data:
+  postgres_data:

@@ -14,7 +14,7 @@ MeterGate-RateLimiter/
 │   ├── discovery-service/       # Eureka registry (:8761)
 │   ├── api-gateway/             # Reactive Gateway + X-API-KEY filter (:8080)
 │   ├── customer-plan-service/   # Tenants, plans, SHA-256 API keys (:8081)
-│   ├── rate-limiter-service/    # Bucket4j + MySQL usage counters + Micrometer (:8082)
+│   ├── rate-limiter-service/    # Bucket4j + PostgreSQL usage counters + Micrometer (:8082)
 │   ├── billing-service/         # OpenFeign invoice generator & overage billing (:8083)
 │   └── mock-target-service/     # Protected sample API (/api/v1/weather) (:8084)
 ├── frontend/                    # React + Vite + TS + Tailwind + shadcn/ui + Recharts
@@ -22,7 +22,7 @@ MeterGate-RateLimiter/
 │   ├── nginx.conf               # Reverse proxy + SPA fallback
 │   ├── .env.example
 │   └── src/
-├── docker-compose.yml           # Full-stack deployment (MySQL + 6 services + frontend)
+├── docker-compose.yml           # Full-stack deployment (PostgreSQL + 6 services + frontend)
 ├── .env.example
 └── README.md
 ```
@@ -41,7 +41,7 @@ MeterGate-RateLimiter/
 ## Local Development
 
 ### 1. Database
-Ensure MySQL 8 is running with databases `metergate_customer` and `metergate_limiter` accessible to `metergate_user` / `metergate123` (or override via `backend/.env.example` variables).
+Ensure PostgreSQL 16 is running with databases `metergate_customer` and `metergate_limiter` accessible to `metergate_user` / `metergate123` (or override via `backend/.env.example` variables).
 
 ### 2. Backend (Java 21 + Maven)
 ```bash
@@ -78,14 +78,15 @@ docker compose up --build -d
 - API Gateway: `http://localhost:8080`
 - Eureka Dashboard: `http://localhost:8761`
 
+PostgreSQL initializes both databases on the first startup and stores data in the `postgres_data` volume. The initialization script only runs when that volume is empty. Existing MySQL data is not migrated automatically; back it up and migrate it separately before switching if you need to preserve it.
+
 ## Independent Deployment
 
 - **Frontend** (e.g., Vercel / Netlify / static CDN): Deploy `frontend/` (`npm run build`, output `dist/`). Set `VITE_GATEWAY_URL`, `VITE_CUSTOMER_SERVICE_URL`, `VITE_LIMITER_SERVICE_URL`, `VITE_BILLING_SERVICE_URL`, `VITE_DISCOVERY_SERVICE_URL`, `VITE_MOCK_SERVICE_URL`, and `VITE_HEALTH_*_URL` to your deployed backend URLs.
-- **Backend**: Build any service using `backend/Dockerfile` with `--build-arg SERVICE_NAME=<module>`. Configure `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `EUREKA_URI`, and `CORS_ALLOWED_ORIGINS`.
+- **Backend**: Build any service using `backend/Dockerfile` with `--build-arg SERVICE_NAME=<module>`. Configure `DB_URL` with a PostgreSQL JDBC URL, plus `DB_USERNAME`, `DB_PASSWORD`, `EUREKA_URI`, and `CORS_ALLOWED_ORIGINS`.
 
 ## Known Backend Gaps (Not Faked in UI)
 
 - **Admin authentication & RBAC**: No JWT / Spring Security login exists in the backend yet; only `X-API-KEY` enforcement on `api-gateway` is active.
 - **Time-series traffic history**: Rate-limiter Micrometer counters are in-memory and reset on restart; historical per-minute/per-day request logs are not persisted in DB.
 - **Unit/integration tests**: No test sources currently exist in any backend module.
-- **Package mismatch**: `customer-plan-service/src/main/java/com/metergate/customer/service/DataInitializer.java` declares `package com.metergate.customer.config;` (compiles fine, left untouched to avoid unnecessary churn).
